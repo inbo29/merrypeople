@@ -1,0 +1,51 @@
+name: Deploy prototype to GitHub Pages
+
+# 이 저장소(= new_version 폴더를 루트로 하는 GitHub 저장소)의
+# 정적 프로토타입을 GitHub Pages 로 자동 배포합니다.
+# main 브랜치에 push 하면 실행되고, 수동 실행(workflow_dispatch)도 가능합니다.
+
+on:
+  push:
+    branches: ["main"]
+  workflow_dispatch:
+
+# Pages 배포에 필요한 권한
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# 동시에 여러 배포가 겹치지 않도록
+concurrency:
+  group: "pages"
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Assemble static site
+        run: |
+          mkdir -p _site
+          # index.html(랜딩) + 프로토타입 본체만 공개 (내부 문서/참고파일은 제외)
+          cp index.html _site/index.html
+          cp merry_people_prototype.html _site/merry_people_prototype.html
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
